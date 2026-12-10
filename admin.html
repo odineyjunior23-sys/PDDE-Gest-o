@@ -168,6 +168,19 @@ main{max-width:1200px}
 .g-item .tag{flex:none}
 .g-item button{flex:none;min-height:40px;padding:8px 14px}
 @media(max-width:480px){.g-item{flex-wrap:wrap}.g-item .gt{flex-basis:100%}.g-item button{flex:1}}
+
+/* ===== Composição APM ===== */
+.grid.progs{max-width:964px;margin:16px auto 0;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.progs .card{margin:0;padding:36px 14px}
+.home .progs .card.prog h2{font-size:clamp(1.25rem,2.5vw,1.7rem)}
+@media(max-width:760px){.grid.progs{grid-template-columns:1fr;max-width:460px}}
+.guia-adm{max-width:964px!important;margin-left:auto!important;margin-right:auto!important}
+#m-apm-v .box{max-width:1180px}
+#apm-det table{font-size:.82rem}#apm-det td,#apm-det th{padding:8px 6px}
+#apm-det td[data-l="CPF"],#apm-det td[data-l="Telefone"]{white-space:nowrap}
+#apm-det h3{color:var(--azul);margin:18px 0 8px}
+.arqs{list-style:none;margin:0;padding:0}
+.arqs li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--borda);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -195,9 +208,10 @@ main{max-width:1200px}
 <section id="v-adm-prog" class="hide home">
   <div class="bar" style="justify-content:flex-end"><button class="sec" onclick="sair()">Sair</button></div>
   <h2 style="color:var(--azul)">Selecione o programa</h2>
-  <div class="grid" style="max-width:780px;margin:16px auto 0">
+  <div class="grid progs">
 <div class="card prog" onclick="escolherProgAdm('basico')"><h2>PDDE Básico</h2><p>Verificar os documentos do PDDE Básico.</p></div>
-<div class="card prog" onclick="escolherProgAdm('qualidade')"><h2>PDDE Qualidade</h2><p>Verificar os documentos do PDDE Qualidade.</p></div></div>
+<div class="card prog" onclick="escolherProgAdm('qualidade')"><h2>PDDE Qualidade</h2><p>Verificar os documentos do PDDE Qualidade.</p></div>
+<div class="card prog" onclick="abrirApmAdm()"><h2>Composição APM</h2><p>Verificar os questionários e as ATAs de Posse.</p></div></div>
   <div class="guia-adm">
     <h3>Normas e orientações</h3>
     <p class="sub">Publique um link ou um documento. Ele aparecerá na tela inicial das escolas, logo abaixo da seleção do programa.</p>
@@ -222,7 +236,19 @@ main{max-width:1200px}
   </div>
   <div class="card"><h2>Escolas cadastradas</h2><div class="tbl"><table class="ctr"><thead><tr><th>Escola</th><th>Cadastro</th><th>Senha</th><th>Ação</th></tr></thead><tbody id="escolas"></tbody></table></div><div id="m-esc" class="msg"></div></div>
 </section>
+<section id="v-apm" class="hide">
+  <div class="bar"><div class="progtag">Composição APM</div><div class="row" style="margin:0"><button class="sec" onclick="trocaProgAdm()">Voltar</button><button class="sec" onclick="apmCarregar()">Atualizar</button><button class="sec" onclick="sair()">Sair</button></div></div>
+  <div class="card"><h2>Questionários recebidos (<span id="apm-qtd">0</span>)</h2>
+    <input type="text" id="apm-busca" placeholder="Buscar por escola..." oninput="apmRender()" style="margin-bottom:12px">
+    <div class="tbl"><table class="ctr"><thead><tr><th>Escola</th><th>Mandato</th><th>Arquivos</th><th>Data e hora</th><th>Ação</th></tr></thead><tbody id="apm-lista"></tbody></table></div>
+    <div id="m-apm" class="msg"></div>
+  </div>
+</section>
 </main>
+<div class="modal" id="m-apm-v" onclick="if(event.target===this)apmFechar()"><div class="box">
+  <h2 style="margin:0 0 6px;color:var(--azul)">Composição APM</h2><div id="apm-det"></div>
+  <div class="row"><button onclick="apmExcel(this)">⬇ Baixar questionário (Excel)</button><button type="button" class="rem" onclick="apmExcluir(this)">🗑 Excluir questionário e arquivos</button><button class="sec" onclick="apmFechar()">Fechar</button></div>
+</div></div>
 <div class="modal" id="modal" onclick="if(event.target===this)fechar()">
   <div class="box"><h2 style="margin:0 0 6px;color:var(--azul)">Arquivo enviado</h2>
     <dl><dt>Nome do arquivo</dt><dd id="d-nome"></dd><dt>Documento</dt><dd id="d-tipo"></dd><dt>Escola</dt><dd id="d-por"></dd><dt>Data e hora do envio</dt><dd id="d-data"></dd><dt>Validação</dt><dd id="d-val"></dd></dl>
@@ -344,8 +370,8 @@ async function alterarCod(e){e.preventDefault();const n=$('x-novo').value;
   if(u.error)return msg('m-cod','Erro ao alterar: '+u.error.message),false;
   if($('v-adm').classList.contains('hide'))await sb.auth.signOut();
   ['x-atual','x-novo','x-novo2'].forEach(i=>$(i).value='');msg('m-cod','Código de acesso alterado com sucesso!','ok');return false}
-function ir(v){['adm-login','adm-prog','adm'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));if(v==='adm-login')admPrepara();window.scrollTo(0,0)}
-function sair(){fimAdm();prog=null;sb&&sb.auth.signOut();ir('adm-login')}
+function ir(v){['adm-login','adm-prog','adm','apm'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));if(v==='adm-login')admPrepara();window.scrollTo(0,0)}
+function sair(){fimApm();fimAdm();prog=null;sb&&sb.auth.signOut();ir('adm-login')}
 function pintaVal(){$('d-val').innerHTML=valHtml(atual);
   const b=$('b-val'),r=$('b-rep');
   b.textContent=atual.validado?'Desfazer validação':'✔ Validado';b.className=atual.validado?'sec':'verde';
@@ -459,7 +485,7 @@ async function guiaRem(id,btn){const g=guias.find(x=>x.id===id);if(!g)return;
 /* escolha do programa no painel */
 async function escolherProgAdm(p){prog=p;$('a-prog').textContent=PROGS[p];arquivos=[];admRender();
   await carregaDocs();renderEd();ir('adm');admCarregar();iniciaAdm();carregaEscolas()}
-function trocaProgAdm(){fimAdm();prog=null;fechar();ir('adm-prog')}
+function trocaProgAdm(){fimApm();fimAdm();prog=null;fechar();ir('adm-prog')}
 ir('adm-login');
 /* visualizar senha */
 const OLHO='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -469,6 +495,56 @@ document.querySelectorAll('input[type=password]').forEach(i=>{
   const b=document.createElement('button');b.type='button';b.className='olho';b.setAttribute('aria-label','Mostrar senha');b.innerHTML=OLHO;
   b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=v?OLHO_X:OLHO;b.setAttribute('aria-label',v?'Ocultar senha':'Mostrar senha')};
   w.appendChild(b)});
+/* ===== Composição APM ===== */
+const APM_BUCKET='pdde-apm';
+const fmtMandato=(i,f)=>fmtPrazo(i)+(f?' a '+fmtPrazo(f):'');
+let apms=[],apmAtual=null,tApm=null;
+function fimApm(){clearInterval(tApm);apms=[];apmFechar();$('apm-lista').innerHTML=''}
+async function abrirApmAdm(){fimApm();$('apm-busca').value='';ir('apm');apmCarregar();tApm=setInterval(apmCarregar,20000)}
+async function apmCarregar(){const {data,error}=await sb.from('pdde_apm').select('*').order('enviado_em',{ascending:false});
+  if(error)return msg('m-apm','Erro ao carregar: '+error.message+' (execute o SQL composicao_apm.sql no Supabase)');
+  if($('v-apm').classList.contains('hide'))return;
+  apms=data||[];apmRender()}
+function apmRender(){const q=$('apm-busca').value.toLowerCase();$('apm-qtd').textContent=apms.length;
+  $('apm-lista').innerHTML=apms.filter(a=>a.escola.toLowerCase().includes(q)).map(a=>`<tr class="item" onclick="apmAbrir('${esc(a.id)}')"><td data-l="Escola">${esc(a.escola)}</td><td data-l="Mandato">${fmtMandato(a.dados.mandato,a.dados.mandato_fim)}</td><td data-l="Arquivos">${a.arquivos.length}</td><td data-l="Data e hora">${dtHtml(a.enviado_em)}</td><td data-l="Ação"><button class="sec">Visualizar</button></td></tr>`).join('')||'<tr><td colspan="5">Nenhum questionário encontrado.</td></tr>'}
+function apmAbrir(id){apmAtual=apms.find(a=>String(a.id)===id);if(!apmAtual)return;const a=apmAtual;
+  const secoes=[...new Set(a.dados.membros.map(m=>m.secao))];
+  $('apm-det').innerHTML=`<dl><dt>Escola</dt><dd>${esc(a.escola)}</dd><dt>Data do mandato</dt><dd>${fmtMandato(a.dados.mandato,a.dados.mandato_fim)}</dd><dt>Data e hora do envio</dt><dd>${dt(a.enviado_em)}</dd></dl>`
+   +secoes.map(s=>`<h3>${esc(s)}</h3><div class="tbl"><table class="ctr"><thead><tr><th>Cargo</th><th>Representatividade</th><th>Nome completo</th><th>CPF</th><th>E-mail</th><th>Telefone</th></tr></thead><tbody>${a.dados.membros.filter(m=>m.secao===s).map(m=>`<tr>${[['Cargo','cargo'],['Representatividade','rep'],['Nome','nome'],['CPF','cpf'],['E-mail','email'],['Telefone','tel']].map(([r,k])=>`<td data-l="${r}">${esc(m[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')
+   +`<h3>ATA de Posse e suas alterações</h3><ul class="arqs">${a.arquivos.map((f,i)=>`<li><span>📄 ${esc(f.nome)}</span><span>${/\.pdf$/i.test(f.nome)?`<button class="sec" onclick="apmArquivo(${i},true)">Visualizar</button> `:''}<button onclick="apmArquivo(${i})">⬇ Baixar</button></span></li>`).join('')}</ul>`;
+  $('m-apm-v').classList.add('on');$('m-apm-v').firstElementChild.scrollTop=0}
+function apmFechar(){apmAtual=null;$('m-apm-v').classList.remove('on')}
+async function apmArquivo(i,ver){const f=apmAtual&&apmAtual.arquivos[i];if(!f)return;
+  const aba=ver?window.open('','_blank'):null;
+  const {data,error}=await sb.storage.from(APM_BUCKET).download(f.caminho);
+  if(error){if(aba)aba.close();return alert('Erro ao abrir o arquivo: '+error.message)}
+  if(aba){const u=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));aba.location=u;setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  else salvar(data,f.nome)}
+const carregaExcelJS=()=>window.ExcelJS?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=res;s.onerror=()=>{s.remove();rej(new Error('Falha ao carregar o gerador de Excel.'))};document.head.appendChild(s)});
+async function apmExcel(btn){const a=apmAtual;if(!a)return;btn.disabled=true;
+  try{await carregaExcelJS();
+    const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Composição APM',{pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.columns=[52,22,38,18,32,18].map(width=>({width}));
+    const linha=(v,negrito,fundo)=>{const r=ws.addRow(v);for(let c=1;c<=6;c++){const x=r.getCell(c);x.font={name:'Arial',bold:!!negrito,color:{argb:fundo?'FFFFFFFF':'FF000000'}};x.alignment={vertical:'middle',wrapText:true};x.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};if(fundo)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF083F8D'}}}};
+    linha(['Composição APM',a.escola],true,true);
+    linha(['Data do mandato',fmtMandato(a.dados.mandato,a.dados.mandato_fim)],true);ws.mergeCells('B2:C2');
+    linha(['Enviado em',dt(a.enviado_em)]);
+    let sec='';
+    for(const m of a.dados.membros){
+      if(m.secao!==sec){sec=m.secao;ws.addRow([]);linha([sec,'Representatividade','Nome completo','CPF','E-mail','Telefone'],true,true)}
+      linha([m.cargo,m.rep,m.nome,m.cpf,m.email,m.tel])}
+    salvar(new Blob([await wb.xlsx.writeBuffer()]),'Composicao_APM_'+a.escola.replace(/[\\/:*?"<>|]+/g,'-')+'_'+a.dados.mandato+'.xlsx');
+  }catch(e){alert(e.message)}
+  btn.disabled=false}
+async function apmExcluir(btn){const a=apmAtual;if(!a)return;
+  if(!confirm('Excluir o questionário e os arquivos de "'+a.escola+'"?\n\nEsta ação não pode ser desfeita.'))return;
+  btn.disabled=true;
+  /* 1º os arquivos: se falhar, o registro continua e a exclusão pode ser repetida */
+  const r=await sb.storage.from(APM_BUCKET).remove(a.arquivos.map(f=>f.caminho));
+  const d=r.error?r:await sb.from('pdde_apm').delete().eq('id',a.id).select();
+  btn.disabled=false;
+  if(d.error||(!r.error&&!d.data.length))return alert('Não foi possível excluir.'+(d.error?' '+d.error.message:''));
+  apmFechar();await apmCarregar();msg('m-apm','Questionário e arquivos excluídos.','ok')}
 </script>
 </body>
 </html>
