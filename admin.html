@@ -181,6 +181,7 @@ main{max-width:1200px}
 #apm-det h3{color:var(--azul);margin:18px 0 8px}
 .arqs{list-style:none;margin:0;padding:0}
 .arqs li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--borda);overflow-wrap:anywhere}
+.naotem{margin:0;padding:12px 14px;background:#f8fafd;border:1px solid var(--borda);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -278,7 +279,7 @@ try{if(top!==self)top.location=self.location}catch(e){document.body.innerHTML=''
 const SUPABASE_URL='https://xpickylillezdfkbiotu.supabase.co';
 const SUPABASE_KEY='sb_publishable_G9PIUq8tw6hu2qySj1L_eQ_gGXh0fMI';
 const ADMIN_EMAIL='admin@pdde.local';
-const BUCKET='pdde-arquivos', MAX_MB=25;
+const BUCKET='pdde-arquivos', MAX_MB=50;
 let docs=[],prog=null;
 const PROGS={basico:'PDDE Básico',qualidade:'PDDE Qualidade'};
 const ok=!SUPABASE_URL.startsWith('COLE');
@@ -507,10 +508,11 @@ async function apmCarregar(){const {data,error}=await sb.from('pdde_apm').select
   apms=data||[];apmRender()}
 function apmRender(){const q=$('apm-busca').value.toLowerCase();$('apm-qtd').textContent=apms.length;
   $('apm-lista').innerHTML=apms.filter(a=>a.escola.toLowerCase().includes(q)).map(a=>`<tr class="item" onclick="apmAbrir('${esc(a.id)}')"><td data-l="Escola">${esc(a.escola)}</td><td data-l="Mandato">${fmtMandato(a.dados.mandato,a.dados.mandato_fim)}</td><td data-l="Arquivos">${a.arquivos.length}</td><td data-l="Data e hora">${dtHtml(a.enviado_em)}</td><td data-l="Ação"><button class="sec">Visualizar</button></td></tr>`).join('')||'<tr><td colspan="5">Nenhum questionário encontrado.</td></tr>'}
+const apmSecoes=a=>['Diretoria','Conselho Deliberativo','Conselho Fiscal'].filter(s=>(a.dados.sem||{})[s]||a.dados.membros.some(m=>m.secao===s));
 function apmAbrir(id){apmAtual=apms.find(a=>String(a.id)===id);if(!apmAtual)return;const a=apmAtual;
-  const secoes=[...new Set(a.dados.membros.map(m=>m.secao))];
+  const sem=a.dados.sem||{},secoes=apmSecoes(a);
   $('apm-det').innerHTML=`<dl><dt>Escola</dt><dd>${esc(a.escola)}</dd><dt>Data do mandato</dt><dd>${fmtMandato(a.dados.mandato,a.dados.mandato_fim)}</dd><dt>Data e hora do envio</dt><dd>${dt(a.enviado_em)}</dd></dl>`
-   +secoes.map(s=>`<h3>${esc(s)}</h3><div class="tbl"><table class="ctr"><thead><tr><th>Cargo</th><th>Representatividade</th><th>Nome completo</th><th>CPF</th><th>E-mail</th><th>Telefone</th></tr></thead><tbody>${a.dados.membros.filter(m=>m.secao===s).map(m=>`<tr>${[['Cargo','cargo'],['Representatividade','rep'],['Nome','nome'],['CPF','cpf'],['E-mail','email'],['Telefone','tel']].map(([r,k])=>`<td data-l="${r}">${esc(m[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')
+   +secoes.map(s=>sem[s]?`<h3>${esc(s)}</h3><p class="naotem"><b>Não tem.</b> Motivo: ${esc(sem[s])}</p>`:`<h3>${esc(s)}</h3><div class="tbl"><table class="ctr"><thead><tr><th>Cargo</th><th>Representatividade</th><th>Nome completo</th><th>CPF</th><th>E-mail</th><th>Telefone</th></tr></thead><tbody>${a.dados.membros.filter(m=>m.secao===s).map(m=>m.sem?`<tr><td data-l="Cargo">${esc(m.cargo)}</td><td colspan="5" data-l="Situação"><b>Não tem.</b> Motivo: ${esc(m.sem)}</td></tr>`:`<tr>${[['Cargo','cargo'],['Representatividade','rep'],['Nome','nome'],['CPF','cpf'],['E-mail','email'],['Telefone','tel']].map(([r,k])=>`<td data-l="${r}">${esc(m[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')
    +`<h3>ATA de Posse e suas alterações</h3><ul class="arqs">${a.arquivos.map((f,i)=>`<li><span>📄 ${esc(f.nome)}</span><span>${/\.pdf$/i.test(f.nome)?`<button class="sec" onclick="apmArquivo(${i},true)">Visualizar</button> `:''}<button onclick="apmArquivo(${i})">⬇ Baixar</button></span></li>`).join('')}</ul>`;
   $('m-apm-v').classList.add('on');$('m-apm-v').firstElementChild.scrollTop=0}
 function apmFechar(){apmAtual=null;$('m-apm-v').classList.remove('on')}
@@ -529,10 +531,11 @@ async function apmExcel(btn){const a=apmAtual;if(!a)return;btn.disabled=true;
     linha(['Composição APM',a.escola],true,true);
     linha(['Data do mandato',fmtMandato(a.dados.mandato,a.dados.mandato_fim)],true);ws.mergeCells('B2:C2');
     linha(['Enviado em',dt(a.enviado_em)]);
-    let sec='';
-    for(const m of a.dados.membros){
-      if(m.secao!==sec){sec=m.secao;ws.addRow([]);linha([sec,'Representatividade','Nome completo','CPF','E-mail','Telefone'],true,true)}
-      linha([m.cargo,m.rep,m.nome,m.cpf,m.email,m.tel])}
+    const sem=a.dados.sem||{};
+    for(const sec of apmSecoes(a)){ws.addRow([]);
+      if(sem[sec]){linha([sec,'Não tem'],true,true);linha(['Motivo',sem[sec]]);const r=ws.lastRow;ws.mergeCells('B'+r.number+':F'+r.number);r.height=Math.max(20,Math.ceil(sem[sec].length/90)*16)}
+      else{linha([sec,'Representatividade','Nome completo','CPF','E-mail','Telefone'],true,true);
+        a.dados.membros.filter(m=>m.secao===sec).forEach(m=>{if(m.sem){linha([m.cargo,'Não tem — Motivo: '+m.sem]);const r=ws.lastRow;ws.mergeCells('B'+r.number+':F'+r.number);r.height=Math.max(20,Math.ceil(m.sem.length/90)*16)}else linha([m.cargo,m.rep,m.nome,m.cpf,m.email,m.tel])})}}
     salvar(new Blob([await wb.xlsx.writeBuffer()]),'Composicao_APM_'+a.escola.replace(/[\\/:*?"<>|]+/g,'-')+'_'+a.dados.mandato+'.xlsx');
   }catch(e){alert(e.message)}
   btn.disabled=false}

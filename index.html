@@ -173,6 +173,14 @@ input[type=email],input[type=tel]{width:100%;padding:10px 12px;border:1px solid 
 .arqs{list-style:none;margin:0;padding:0}
 .arqs li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed var(--borda);overflow-wrap:anywhere}
 .periodo{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.periodo input{width:auto;flex:1 1 150px;max-width:220px}
+.sechead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:0 0 14px}.sechead h2{margin:0}
+.nt{display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:600;color:var(--azul);cursor:pointer}
+.nt input{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--azul);cursor:pointer}
+.motivo textarea{width:100%;padding:10px 12px;border:1px solid var(--borda);border-radius:8px;font:inherit;font-size:16px;resize:vertical;min-height:90px}
+#f-apm textarea.inv{border-color:#c62828;background:#fdecec}
+.nt-m{font-size:.85rem;margin-left:8px;font-weight:600}.membro .motivo{margin-top:6px}.membro .motivo textarea{min-height:60px}
+.aviso{margin:0 0 16px;padding:14px 16px;background:#fdecec;border:1px solid #f0b4b4;border-left:5px solid #c62828;border-radius:10px;color:#b71c1c;font-weight:600;line-height:1.5;font-size:.95rem}
+.aviso b{font-weight:800;text-transform:uppercase;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -232,13 +240,14 @@ input[type=email],input[type=tel]{width:100%;padding:10px 12px;border:1px solid 
 <!-- USUÁRIO: COMPOSIÇÃO APM -->
 <section id="v-apm" class="hide">
   <div class="bar"><div>Olá, <b id="u-escola3"></b></div><div class="progtag">Composição APM</div><div class="row" style="margin:0"><button class="sec" onclick="ir('prog');carregaGuias()">Voltar</button><button class="sec" onclick="sair()">Sair</button></div></div>
+  <div class="aviso" role="note"><b>Orientação:</b> O envio e o salvamento deste formulário exigem o preenchimento integral de todos os campos. Na ausência do nome do(a) envolvido(a) ou de qualquer dado informativo, é obrigatório justificar o motivo no respectivo campo.</div>
   <form id="f-apm" novalidate onsubmit="return enviarApm(event)">
     <div class="card"><h2>Mandato</h2><div class="periodo"><b>Data do mandato:</b><input type="date" id="apm-mandato" aria-label="Início do mandato" required><span>a</span><input type="date" id="apm-mandato-fim" aria-label="Fim do mandato" required></div></div>
     <div id="apm-secoes"></div>
     <div class="card"><h2>ATA de Posse e suas alterações</h2>
       <div class="up"><b>Anexar arquivo(s) — obrigatório</b>
         <input type="file" id="apm-file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="apmAdd(this)">
-        <small>PDF, Word ou Excel · até 10 arquivos · máx. 25 MB cada</small>
+        <small>PDF, Word ou Excel · até 10 arquivos · máx. 50 MB cada</small>
         <ul class="arqs" id="apm-arqs"></ul></div>
       <div class="row"><button class="verde" id="apm-btn">Enviar</button><button type="button" class="sec" onclick="apmLimpar(true)">Limpar formulário e arquivos</button></div>
       <div id="m-apm" class="msg" role="alert"></div>
@@ -263,7 +272,7 @@ input[type=email],input[type=tel]{width:100%;padding:10px 12px;border:1px solid 
 try{if(top!==self)top.location=self.location}catch(e){document.body.innerHTML=''}
 const SUPABASE_URL='https://xpickylillezdfkbiotu.supabase.co';
 const SUPABASE_KEY='sb_publishable_G9PIUq8tw6hu2qySj1L_eQ_gGXh0fMI';
-const BUCKET='pdde-arquivos', MAX_MB=25;
+const BUCKET='pdde-arquivos', MAX_MB=50;
 let docs=[],prog=null;
 const PROGS={basico:'PDDE Básico',qualidade:'PDDE Qualidade'};
 const ok=!SUPABASE_URL.startsWith('COLE');
@@ -407,7 +416,7 @@ async function carregaGuias(){if(!ok)return;
 setInterval(()=>{if(user&&!$('v-prog').classList.contains('hide'))carregaGuias()},30000);
 
 /* ===== Composição APM ===== */
-const APM_BUCKET='pdde-apm';
+const APM_BUCKET='pdde-apm',APM_MAX_MB=50;
 const fmtMandato=(i,f)=>fmtPrazo(i)+(f?' a '+fmtPrazo(f):'');
 const APM=[
  ['Diretoria','',['Presidente (pai ou responsável)','Vice-Presidente (ser Professor ou Coordenador)','Secretário (ser Professor ou Coordenador)','Tesoureiro (pai ou responsável)','Diretor da escola - Membro Nato']],
@@ -416,18 +425,25 @@ const APM=[
 const CAMPOS=[['rep','Representatividade','text',60],['nome','Nome completo','text',120],['cpf','CPF','text',14],['email','E-mail','email',120],['tel','Telefone','tel',15]];
 const MIME={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 let apmArqs=[],apmEnviando=false;
-$('apm-secoes').innerHTML=APM.map(([sec,desc,cargos],s)=>`<div class="card"><h2>${sec}</h2>${desc?`<p class="sub">${desc}</p>`:''}${cargos.map((c,i)=>`<fieldset class="membro" data-sec="${sec}" data-cargo="${c}"><legend>${c}</legend><div class="campos">${CAMPOS.map(([k,r,t,m])=>`<div><label for="a${s}-${i}-${k}">${r}</label><input id="a${s}-${i}-${k}" data-k="${k}" type="${t}" maxlength="${m}" required autocomplete="off"${k==='rep'&&((s===0&&i===4)||(s===1&&i===0))?' value="Diretor" readonly':k==='rep'?` placeholder="Ex: ${/pai/.test(c)?'Pai':'Professor'}"`:''}${k==='cpf'?' inputmode="numeric" placeholder="000.000.000-00"':''}${k==='tel'?' placeholder="(67) 90000-0000"':''}></div>`).join('')}</div>${s===1&&i===0?'<div class="row"><button type="button" class="sec" onclick="copiaDiretor()">Copiar dados do Diretor da escola</button></div>':''}</fieldset>`).join('')}</div>`).join('');
+$('apm-secoes').innerHTML=APM.map(([sec,desc,cargos],s)=>`<div class="card"><div class="sechead"><h2>${sec}</h2><label class="nt"><input type="checkbox" id="nt${s}" onchange="apmNao(${s})"> Não tem</label></div>${desc?`<p class="sub">${desc}</p>`:''}<div class="secbody" id="sb${s}">${cargos.map((c,i)=>`<fieldset class="membro" data-sec="${sec}" data-cargo="${c}"><legend>${c} <label class="nt nt-m"><input type="checkbox" class="ntm" onchange="apmNaoM(this)"> Não tem</label></legend><div class="mbody"><div class="campos">${CAMPOS.map(([k,r,t,m])=>`<div><label for="a${s}-${i}-${k}">${r}</label><input id="a${s}-${i}-${k}" data-k="${k}" type="${t}" maxlength="${m}" required autocomplete="off"${k==='rep'&&((s===0&&i===4)||(s===1&&i===0))?' value="Diretor" readonly':k==='rep'?` placeholder="Ex: ${/pai/.test(c)?'Pai':'Professor'}"`:''}${k==='cpf'?' inputmode="numeric" placeholder="000.000.000-00"':''}${k==='tel'?' placeholder="(67) 90000-0000"':''}></div>`).join('')}</div>${s===1&&i===0?'<div class="row"><button type="button" class="sec" onclick="copiaDiretor()">Copiar dados do Diretor da escola</button></div>':''}</div><div class="motivo" hidden><label>Motivo (por que não há ${c}?)</label><textarea maxlength="500" rows="2" disabled></textarea></div></fieldset>`).join('')}</div><div class="motivo" id="mo${s}" hidden><label for="mt${s}">Motivo (por que não há ${sec}?)</label><textarea id="mt${s}" maxlength="500" rows="3" disabled></textarea></div></div>`).join('');
+function apmSync(){APM.forEach((_,s)=>{const sn=$('nt'+s).checked;$('sb'+s).hidden=sn;$('mo'+s).hidden=!sn;$('mt'+s).disabled=!sn;$('mt'+s).required=sn;
+  $('sb'+s).querySelectorAll('.membro').forEach(f=>{const cb=f.querySelector('.ntm'),mn=cb.checked,t=f.querySelector('textarea');
+    cb.disabled=sn;f.querySelector('.mbody').hidden=mn;f.querySelectorAll('.mbody input').forEach(x=>x.disabled=sn||mn);
+    f.querySelector('.motivo').hidden=!mn;t.disabled=sn||!mn;t.required=!sn&&mn;if(!mn)t.classList.remove('inv')})})}
+function apmNao(s){apmSync();if($('nt'+s).checked)$('mt'+s).focus()}
+function apmNaoM(cb){apmSync();if(cb.checked)cb.closest('.membro').querySelector('textarea').focus()}
+$('f-apm').addEventListener('reset',()=>setTimeout(()=>{apmSync();document.activeElement.blur()}));
 const digitos=v=>v.replace(/\D/g,'');
 const mCpf=v=>digitos(v).slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
 const mTel=v=>{const d=digitos(v).slice(0,11);return d.length<3?d:'('+d.slice(0,2)+') '+d.slice(2).replace(d.length>10?/(\d{5})(\d)/:/(\d{4})(\d)/,'$1-$2')};
 function cpfValido(v){const d=digitos(v);if(d.length!==11||/^(\d)\1+$/.test(d))return false;
   return[9,10].every(n=>{let s=0;for(let i=0;i<n;i++)s+=d[i]*(n+1-i);return(s*10%11)%10===+d[n]})}
-$('f-apm').addEventListener('input',e=>{const i=e.target;i.classList.remove('inv');if(i.dataset.k==='cpf')i.value=mCpf(i.value);if(i.dataset.k==='tel')i.value=mTel(i.value)});
-function copiaDiretor(){CAMPOS.forEach(([k])=>{const d=$('a1-0-'+k);d.value=$('a0-4-'+k).value;d.classList.remove('inv')})}
+$('f-apm').addEventListener('input',e=>{const i=e.target;i.classList.remove('inv');if(i.type==='checkbox')return;if(i.dataset.k==='cpf')i.value=mCpf(i.value);if(i.dataset.k==='tel')i.value=mTel(i.value)});
+function copiaDiretor(){if($('a0-4-nome').disabled)return;CAMPOS.forEach(([k])=>{const d=$('a1-0-'+k);d.value=$('a0-4-'+k).value;d.classList.remove('inv')})}
 function apmAdd(inp){limpar('m-apm');const erros=[];
   for(const f of inp.files){const ext=f.name.split('.').pop().toLowerCase();
     if(!MIME[ext])erros.push(f.name+': formato não permitido');
-    else if(!f.size||f.size>MAX_MB*1048576)erros.push(f.name+': vazio ou maior que '+MAX_MB+' MB');
+    else if(!f.size||f.size>APM_MAX_MB*1048576)erros.push(f.name+': vazio ou maior que '+APM_MAX_MB+' MB');
     else if(apmArqs.length>=10)erros.push(f.name+': limite de 10 arquivos');
     else if(!apmArqs.some(x=>x.name===f.name&&x.size===f.size))apmArqs.push(f)}
   inp.value='';apmPinta();if(erros.length)msg('m-apm',erros.join(' · '))}
@@ -440,14 +456,15 @@ async function apmMeus(){const {data,error}=await sb.rpc('pdde_apm_meus',{p_usua
   $('apm-meus').innerHTML=error?'<tr><td colspan="3">Não foi possível carregar os envios.</td></tr>':(data||[]).map(a=>`<tr><td data-l="Mandato">${fmtMandato(...a.mandato.split('|'))}</td><td data-l="Arquivos">${a.arquivos.map(esc).join('<br>')}</td><td data-l="Data e hora">${dtHtml(a.enviado_em)}</td></tr>`).join('')||'<tr><td colspan="3">Nenhum envio.</td></tr>'}
 async function enviarApm(e){e.preventDefault();if(!ok||apmEnviando)return false;
   let primeiro=null;
-  document.querySelectorAll('#f-apm input[required]').forEach(i=>{const v=i.value.trim();
-    const bom=v&&i.validity.valid&&(i.dataset.k!=='cpf'||cpfValido(v))&&(i.dataset.k!=='tel'||digitos(v).length>=10)&&(i.dataset.k!=='email'||/^\S+@\S+\.\S+$/.test(v));
+  document.querySelectorAll('#f-apm input[required]:not(:disabled),#f-apm textarea[required]:not(:disabled)').forEach(i=>{const v=i.value.trim();
+    const bom=v&&(i.tagName!=='TEXTAREA'||v.length>=5)&&i.validity.valid&&(i.dataset.k!=='cpf'||cpfValido(v))&&(i.dataset.k!=='tel'||digitos(v).length>=10)&&(i.dataset.k!=='email'||/^\S+@\S+\.\S+$/.test(v));
     i.classList.toggle('inv',!bom);if(!bom&&!primeiro)primeiro=i});
   if(primeiro){primeiro.focus();primeiro.scrollIntoView({block:'center'});msg('m-apm','Preencha corretamente os campos destacados em vermelho (confira CPF, e-mail e telefone).');return false}
   if($('apm-mandato-fim').value<=$('apm-mandato').value){$('apm-mandato-fim').classList.add('inv');$('apm-mandato-fim').focus();return msg('m-apm','A data final do mandato deve ser posterior à data inicial.'),false}
+  if(!document.querySelector('#f-apm .secbody:not([hidden]) .ntm:not(:checked)'))return msg('m-apm','Preencha ao menos uma pessoa do questionário.'),false
   if(!apmArqs.length)return msg('m-apm','Anexe a ATA de Posse. O questionário só é enviado junto com o arquivo.'),false;
-  const dados={mandato:$('apm-mandato').value,mandato_fim:$('apm-mandato-fim').value,membros:[...document.querySelectorAll('#f-apm .membro')].map(m=>{const o={secao:m.dataset.sec,cargo:m.dataset.cargo};m.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim());return o})};
-  const u=user,btn=$('apm-btn'),campos=$('f-apm').querySelectorAll('input,button');
+  const dados={mandato:$('apm-mandato').value,mandato_fim:$('apm-mandato-fim').value,sem:Object.fromEntries(APM.map(([sec],s)=>[sec,$('nt'+s).checked&&$('mt'+s).value.trim()]).filter(x=>x[1])),membros:[...document.querySelectorAll('#f-apm .secbody:not([hidden]) .membro')].map(m=>{const o={secao:m.dataset.sec,cargo:m.dataset.cargo};if(m.querySelector('.ntm').checked)o.sem=m.querySelector('textarea').value.trim();else m.querySelectorAll('.mbody input').forEach(i=>o[i.dataset.k]=i.value.trim());return o})};
+  const u=user,btn=$('apm-btn'),campos=$('f-apm').querySelectorAll('input,button,textarea');
   apmEnviando=true;campos.forEach(c=>c.disabled=true);btn.textContent='Enviando...';
   try{
     const enviados=[];
@@ -460,7 +477,7 @@ async function enviarApm(e){e.preventDefault();if(!ok||apmEnviando)return false;
     if(r.error)throw r.error;
     apmLimpar();msg('m-apm','Questionário e ATA de Posse enviados com sucesso!','ok');apmMeus();
   }catch(err){msg('m-apm','Falha no envio: '+err.message)}
-  finally{apmEnviando=false;campos.forEach(c=>c.disabled=false);btn.textContent='Enviar'}
+  finally{apmEnviando=false;campos.forEach(c=>c.disabled=false);apmSync();btn.textContent='Enviar'}
   return false}
 </script>
 </body>
